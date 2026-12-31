@@ -262,6 +262,8 @@ const PILL_UNREAD: f32 = 8.0;
 const CARD_ROOMS: usize = 4;
 const CARD_FACES: usize = 6;
 const CARD_WIDTH: f32 = 220.0;
+/// How many faces of the tooltips not open yet are loaded ahead.
+const FACES_AHEAD: usize = 100;
 
 /// What's done on the rail.
 #[derive(Clone, Debug)]
@@ -787,6 +789,35 @@ fn hidden_people(state: &AppState) -> HashSet<&str> {
         .collect()
 }
 
+/// The pictures of the faces on the servers' tooltips: the pointed one's,
+/// and the first [`FACES_AHEAD`] of the others', so they're there as the
+/// pointer comes.
+pub fn card_faces<'a>(app: &'a App) -> Vec<&'a str> {
+    let hidden = hidden_people(app.client.state());
+    let faces = |item: &'a RailItem| -> Vec<&'a str> {
+        item.busy
+            .0
+            .iter()
+            .take(CARD_ROOMS)
+            .flat_map(|room| {
+                room.people
+                    .iter()
+                    .filter(|person| !hidden.contains(person.id.as_str()))
+                    .take(CARD_FACES)
+            })
+            .filter_map(|person| person.avatar.as_deref())
+            .collect()
+    };
+    let items = &app.rail.items;
+    let pointed = app.pointed.rail.as_deref();
+    items
+        .iter()
+        .filter(|item| pointed == Some(item.id.as_str()))
+        .flat_map(faces)
+        .chain(items.iter().flat_map(faces).take(FACES_AHEAD))
+        .collect()
+}
+
 /// What a server's tooltip says under its name while its invites are
 /// paused, as Discord's client words it.
 pub const INVITES_PAUSED: &str = "Invites paused for this server";
@@ -1100,7 +1131,8 @@ pub fn update(app: &mut App, event: Event) -> Task<Message> {
         }
         Event::Point(id, entered) => {
             crate::app::point(&mut app.pointed.rail, id, entered);
-            return Task::none();
+            // The faces on its tooltip.
+            return app.ask();
         }
         Event::Resize(by) => {
             let package = app.themes.package_layout(&app.theme.id);

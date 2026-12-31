@@ -1209,6 +1209,9 @@ impl App {
                 }
             }
         }
+        for url in crate::rail::card_faces(self) {
+            want(Some(url));
+        }
         let (from, to) = (
             self.sidebar.scroll.offset - MARGIN,
             self.sidebar.scroll.offset + self.sidebar.scroll.height + MARGIN,

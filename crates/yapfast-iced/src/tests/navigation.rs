@@ -1647,6 +1647,29 @@ fn group_dm_icons_wire_custom_placeholder_and_pair_across_sidebar_header_and_rai
     );
 }
 
+/// Their pictures are asked for before the pointer comes, but for those of
+/// people blocked.
+#[test]
+fn the_faces_on_a_servers_tooltip_are_loaded_ahead() {
+    let (mut app, _folder) = preview();
+    voice_server(&mut app);
+    change(&mut app, |state| {
+        for room in &mut state.rooms {
+            for person in &mut Arc::make_mut(room).people {
+                person.avatar = Some(format!("https://cdn.example/{}.png", person.id));
+            }
+        }
+    });
+    let faces = crate::rail::card_faces(&app);
+    assert!(faces.contains(&"https://cdn.example/2.png"), "Ann");
+    assert!(!faces.contains(&"https://cdn.example/9.png"), "blocked");
+    assert!(
+        app.pictures_shown(false)
+            .iter()
+            .any(|url| url == "https://cdn.example/3.png")
+    );
+}
+
 #[test]
 fn group_dm_icons_render_placeholder_and_overlapping_pair_with_cutout() {
     use crate::pictures::{Face, GroupFace};

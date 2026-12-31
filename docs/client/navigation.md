@@ -51,7 +51,8 @@ tooltip, made then and only for it: its name, the paused invites' line
 when it has one, then each busy voice
 channel's name, by a screen when someone in it shares theirs, else a
 speaker, over its people's overlapping faces, the first four channels
-and six faces each, with how many more. Discord's card puts everyone in
+and six faces each, with how many more. Those pictures load ahead of the
+pointer, for up to 100 faces (`rail::card_faces`). Discord's card puts everyone in
 one row; by channel, it says who is together. A muted server still lists
 them.
 Click a folder to show its servers on a strip of the folder's colour.
