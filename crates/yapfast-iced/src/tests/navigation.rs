@@ -37,6 +37,44 @@ fn a_short_server_rail_recovers_from_a_stale_viewport() {
     assert!(shows(&app, "CC"), "the Co-op crew server tile");
 }
 
+/// The line under a DM's name saying where its person is in voice is the
+/// row's: a click on it opens the DM, not the channel.
+#[test]
+fn a_click_on_a_dms_voice_line_opens_the_dm() {
+    let (mut app, _folder) = preview();
+    change(&mut app, |state| {
+        for room in &mut state.rooms {
+            let room = Arc::make_mut(room);
+            if room.id == "riley" {
+                room.network = yapfast_core::network::Network::Discord;
+                room.person = Some("5".into());
+            } else if room.id == "lounge" {
+                room.people = vec![yapfast_core::chat::VoicePerson {
+                    id: "5".into(),
+                    name: "Riley".into(),
+                    ..Default::default()
+                }];
+            }
+        }
+    });
+    let _ = app.update(Message::Rail(crate::rail::Event::Home));
+    let mut ui =
+        iced_test::Simulator::with_size(iced::Settings::default(), app.shell.frame, app.view());
+    let at = super::starting(&mut ui, "Lounge — ").expect("where Riley is");
+    ui.point_at(at);
+    ui.simulate(iced_test::simulator::click());
+    let opened: Vec<String> = ui
+        .into_messages()
+        .filter_map(|message| match message {
+            Message::Side(crate::sidebar::Event::Select(id) | crate::sidebar::Event::Open(id)) => {
+                Some(id)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(opened, ["riley"]);
+}
+
 #[test]
 fn an_unread_dm_shows_on_the_rail_above_the_servers_and_opens() {
     use crate::rail::{Event, Kind};

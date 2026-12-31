@@ -505,6 +505,7 @@ impl<'a> crate::ctx::Ctx<'a> {
         (room, channel, server): (&str, &str, &str),
         size: f32,
         compact: bool,
+        opens: bool,
     ) -> Element<'a, Message> {
         let theme = self.look.theme;
         let place = if self.privacy.covers(crate::privacy::Detail::Servers) {
@@ -515,11 +516,12 @@ impl<'a> crate::ctx::Ctx<'a> {
         let speaker = self
             .look
             .glyph(Icon::Volume, (size + 1.0) as u32, theme.live);
-        let go = Message::Side(crate::sidebar::Event::Open(room.to_owned()));
+        // Without `opens`, a click is the row's: a DM's opens the DM.
+        let go = opens.then(|| Message::Side(crate::sidebar::Event::Open(room.to_owned())));
         if compact {
             let spot = button(speaker)
                 .padding(0)
-                .on_press(go)
+                .on_press_maybe(go)
                 .style(ink_style(theme.muted, theme.text));
             return tooltip(spot, controls::tip(theme, place), tooltip::Position::Top)
                 .gap(6)
@@ -531,7 +533,7 @@ impl<'a> crate::ctx::Ctx<'a> {
                 .align_y(Alignment::Center),
         )
         .padding(0)
-        .on_press(go)
+        .on_press_maybe(go)
         .style(ink_style(theme.muted, theme.text))
         .into()
     }

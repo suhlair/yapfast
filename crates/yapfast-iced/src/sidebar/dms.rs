@@ -118,7 +118,10 @@ impl<'a> super::View<'a> {
             .map(|(id, channel, server)| (id.as_str(), channel.as_str(), server.as_str()));
         let mut line = row![].spacing(4).align_y(Alignment::Center);
         if let Some(spot) = spot {
-            line = line.push(self.cx.voice_spot(spot, 12.0, !room.status.is_empty()));
+            line = line.push(
+                self.cx
+                    .voice_spot(spot, 12.0, !room.status.is_empty(), false),
+            );
         }
         if !room.status.is_empty() {
             line = line.push(self.cx.status_line(
